@@ -102,7 +102,7 @@ Funciona na mesma hospedagem PHP: o `gate.php` encaminha `/mcp/...` para `mcp/se
    ```
    Isso cria o `config-mcp.php` (só com o hash do token) e mostra a **URL do conector**, no formato `https://seu-dominio/mcp/<token>`. Guarde a URL como uma senha: quem a tiver lê todos os dados. Ela não é gravada em lugar nenhum.
 2. Envie o `config-mcp.php` para `public_html` pelo Gerenciador de Arquivos, como o `config.php`. Ele está no `.gitignore` e não vai para o GitHub.
-3. Abra `https://seu-dominio/mcp/<token>/status` no navegador. Deve responder `"status":"rebuilt"` (base criada) ou `"ok"`. Repita após cada atualização dos dados para já deixar a base pronta. Para forçar a reconstrução, acrescente `?rebuild=1`.
+3. Abra `https://seu-dominio/mcp/<token>/status` no navegador. Deve responder `"status":"rebuilt"` (base criada) ou `"ok"`. Repita após cada atualização dos dados para já deixar a base pronta. Para forçar a reconstrução, abra `.../mcp/<token>/rebuild`.
 4. No Claude (claude.ai): **Configurações > Conectores > Adicionar conector personalizado**, cole a URL do passo 1 e salve. Em planos Team/Enterprise, quem adiciona é o administrador da organização. Depois, na conversa, ative o conector no menu de ferramentas.
 5. Teste perguntando, por exemplo: "Use o GoA e faça a due diligence do Baldpate", "Compare a exposição de abandono dos alvos" ou "Quais operadores têm mais estruturas ociosas?".
 

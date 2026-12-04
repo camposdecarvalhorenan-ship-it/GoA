@@ -7,6 +7,7 @@
  * URL do conector:  https://SEU-DOMINIO/mcp/<TOKEN>
  *   - POST  /mcp/<TOKEN>          mensagens MCP (initialize, tools/list, tools/call, ping)
  *   - GET   /mcp/<TOKEN>/status   verifica e, se preciso, (re)constrói a base; útil após cada deploy
+ *   - GET   /mcp/<TOKEN>/rebuild  força a reconstrução da base
  * O token também pode ir no cabeçalho  Authorization: Bearer <TOKEN>  com a URL /mcp.
  * Compatível com PHP 7.4+.
  */
@@ -136,10 +137,10 @@ function goa_mcp_handle($p)
     }
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-    if ($action === 'status') {
+    if ($action === 'status' || $action === 'rebuild') {
         try {
             $t = microtime(true);
-            list($st, $msg) = goa_ensure_db(isset($_GET['rebuild']));
+            list($st, $msg) = goa_ensure_db($action === 'rebuild' || isset($_GET['rebuild']));
             $info = array();
             foreach (goa_db()->query('SELECT chave, valor FROM info') as $r) {
                 $info[$r['chave']] = $r['valor'];
