@@ -7,7 +7,9 @@ Esta pasta é a **raiz do repositório** e o conteúdo de `public_html` na Hosti
 gate.php            login + entrega dos arquivos (PHP 7.4+)
 config.sample.php   modelo; o config.php real NÃO vai para o GitHub
 tools/gerar-config.js   cria o config.php (senha de acesso, com hash)
+tools/gerar-token-mcp.js  cria o config-mcp.php e a URL do conector do Claude (ver "Servidor MCP")
 app/                o app (index.html, app.js, data/, photos/), bloqueado para acesso direto
+mcp/                servidor MCP: dá ao Claude acesso a todos os dados do app
 ```
 
 ## Antes de publicar: confidencialidade
@@ -84,3 +86,54 @@ Rode `node tools/gerar-config.js` de novo e reenvie o `config.php` pelo Gerencia
 
 ## Observação técnica
 O `gate.php` foi escrito sem poder ser executado na máquina de preparação (sem PHP instalado). Faça o roteiro de teste do passo 5 antes de compartilhar o endereço.
+
+## Servidor MCP: usar a base no Claude (chat)
+
+O site também é um **servidor MCP** (Model Context Protocol). Com ele o Claude consulta, durante a conversa, todos os dados do app: estruturas, leases e titularidade, produção, poços, dutos, campos e reservas, INCs e PINC, incidentes, investigações, penalidades, aprovações e desvios, custos de abandono, regulamentos, checklist do data room, matriz de risco e as carteiras de ativos de interesse.
+
+Funciona na mesma hospedagem PHP: o `gate.php` encaminha `/mcp/...` para `mcp/server.php`. Na primeira chamada, o servidor converte `app/data/*.js` numa base SQLite (cerca de 60 MB, poucos segundos) e a refaz sozinho quando os arquivos de dados mudam. A base fica fora da pasta pública (`../goa-mcp-dados/`) quando a hospedagem permite; senão, em `mcp/var/`, bloqueada pelo `.htaccess`.
+
+### Ativar
+1. No seu computador, dentro desta pasta (troque pelo seu domínio):
+   ```powershell
+   node tools/gerar-token-mcp.js https://seu-dominio
+   ```
+   Isso cria o `config-mcp.php` (só com o hash do token) e mostra a **URL do conector**, no formato `https://seu-dominio/mcp/<token>`. Guarde a URL como uma senha: quem a tiver lê todos os dados. Ela não é gravada em lugar nenhum.
+2. Envie o `config-mcp.php` para `public_html` pelo Gerenciador de Arquivos, como o `config.php`. Ele está no `.gitignore` e não vai para o GitHub.
+3. Abra `https://seu-dominio/mcp/<token>/status` no navegador. Deve responder `"status":"rebuilt"` (base criada) ou `"ok"`. Repita após cada atualização dos dados para já deixar a base pronta. Para forçar a reconstrução, acrescente `?rebuild=1`.
+4. No Claude (claude.ai): **Configurações > Conectores > Adicionar conector personalizado**, cole a URL do passo 1 e salve. Em planos Team/Enterprise, quem adiciona é o administrador da organização. Depois, na conversa, ative o conector no menu de ferramentas.
+5. Teste perguntando, por exemplo: "Use o GoA e faça a due diligence do Baldpate", "Compare a exposição de abandono dos alvos" ou "Quais operadores têm mais estruturas ociosas?".
+
+### Ferramentas disponíveis
+| Ferramenta | Para quê |
+|---|---|
+| `visao_geral` | datas, contagens, carteiras de interesse, dicionários de códigos |
+| `buscar_ativos` | localizar plataformas por nome, área/bloco, lease, campo, operador ou carteira |
+| `ficha_ativo` | dossiê completo de uma plataforma, como a ficha do app, com sinais de atenção |
+| `consultar_lease`, `consultar_campo`, `consultar_operador` | aprofundar por lease, campo ou empresa |
+| `buscar_incidentes`, `buscar_incs`, `consultar_pinc`, `buscar_penalidades`, `buscar_cfr` | segurança, fiscalização e regulamentos |
+| `matriz_risco` | notas sugeridas da matriz de exposição (aba GRIS) |
+| `conteudo_referencia` | textos regulatórios, data room, normas, estudos técnicos, fotos |
+| `esquema` + `consulta_sql` | qualquer outra pergunta, em SQL somente leitura sobre todas as tabelas |
+| `dados_brutos` | registro original de qualquer conjunto de dados |
+
+O que fica só no navegador de cada usuário (avaliações salvas da matriz de risco, progresso do checklist do data room, listas personalizadas) não chega ao servidor e por isso não aparece no MCP.
+
+### Atualizar e revogar
+- Novos dados em `app/data/`: nada a fazer além do deploy; abra `/status` para reconstruir a base na hora.
+- Mudou `app/app.js`, `app/index.html` ou `app/photos/fotos.js`: rode `node tools/extrair-conteudo-app.js` para atualizar `mcp/conteudo_app.json` (textos, checklists, carteiras) e faça commit.
+- Trocar ou revogar o acesso: rode `node tools/gerar-token-mcp.js` de novo, reenvie o `config-mcp.php` e atualize a URL no Claude. A URL antiga deixa de funcionar na hora.
+
+### Segurança
+- A URL com o token dá acesso de leitura a tudo, inclusive à lista de ativos de interesse. Não compartilhe em chat, e-mail ou documento.
+- O token aparece nos logs de acesso do servidor (está no caminho da URL). Clientes que aceitam cabeçalho podem usar `https://seu-dominio/mcp` com `Authorization: Bearer <token>`.
+- Quando o conector está ativo numa conversa, o conteúdo consultado passa a fazer parte dessa conversa no Claude.
+- Teste de bloqueio: `https://seu-dominio/mcp/qualquer-coisa/status` tem que responder 401, e `https://seu-dominio/mcp/server.php` não pode mostrar código.
+
+| Sintoma no MCP | Causa provável |
+|---|---|
+| 503 "MCP não configurado" | `config-mcp.php` não foi enviado |
+| 401 | URL/token errado, ou `config-mcp.php` de outra geração |
+| 500 em `/status` com "Sem permissão de escrita" | pasta sem escrita: defina `'db_path'` no `config-mcp.php` para uma pasta gravável fora de `public_html` |
+| 500 por memória | a construção usa cerca de 130 MB; suba o `memory_limit` no hPanel (PHP Configuration) |
+| Claude não lista o conector | a URL precisa ser HTTPS pública; confira `/status` no navegador |

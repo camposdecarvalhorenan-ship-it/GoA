@@ -14,6 +14,15 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 header('X-Frame-Options: SAMEORIGIN');
 
+/* Servidor MCP (Claude): /mcp/<token>. Autenticação própria por token, sem a sessão de login. */
+$mcpPath = isset($_GET['p']) ? ltrim(str_replace('\\', '/', (string)$_GET['p']), '/') : '';
+if ($mcpPath === 'mcp' || strpos($mcpPath, 'mcp/') === 0) {
+    define('GOA_GATE', 1);
+    require __DIR__ . '/mcp/server.php';
+    goa_mcp_handle($mcpPath);
+    exit;
+}
+
 function fail($code, $msg)
 {
     http_response_code($code);
