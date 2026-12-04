@@ -4,3 +4,7 @@ mcp/var/
 *.sqlite
 *.sqlite.lock
 *.sqlite.tmp-*
+
+# .htaccess da raiz e de app/ ficam só no servidor (criados na Hostinger)
+/.htaccess
+/app/.htaccess

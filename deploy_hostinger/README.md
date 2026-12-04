@@ -91,6 +91,8 @@ O `gate.php` foi escrito sem poder ser executado na máquina de preparação (se
 
 O site também é um **servidor MCP** (Model Context Protocol). Com ele o Claude consulta, durante a conversa, todos os dados do app: estruturas, leases e titularidade, produção, poços, dutos, campos e reservas, INCs e PINC, incidentes, investigações, penalidades, aprovações e desvios, custos de abandono, regulamentos, checklist do data room, matriz de risco e as carteiras de ativos de interesse.
 
+**Requisito do `.htaccess` da raiz (o que fica só na Hostinger):** ele precisa mandar também os endereços `/mcp/...` para o `gate.php`. Se a regra já envia *todo* pedido ao gate (por exemplo `RewriteRule ^(.*)$ gate.php?p=$1 [QSA,L]`), não precisa mudar nada. A pasta `mcp/` traz o próprio `.htaccess` (`Require all denied`), que impede o acesso direto aos arquivos do servidor e à base.
+
 Funciona na mesma hospedagem PHP: o `gate.php` encaminha `/mcp/...` para `mcp/server.php`. Na primeira chamada, o servidor converte `app/data/*.js` numa base SQLite (cerca de 60 MB, poucos segundos) e a refaz sozinho quando os arquivos de dados mudam. A base fica fora da pasta pública (`../goa-mcp-dados/`) quando a hospedagem permite; senão, em `mcp/var/`, bloqueada pelo `.htaccess`.
 
 ### Ativar
